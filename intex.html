@@ -1,1 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rock Paper Scissors</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --ink: #141824;
+      --muted: #5a6275;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --border: #dde2ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      max-width: 520px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      text-align: center;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 24px rgba(20, 24, 36, 0.06);
+    }
+    h1 { margin: 0 0 1rem; font-size: 1.6rem; }
+    .modes, .choices {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .modes button { padding: 0.55rem 1rem; font-weight: 600; }
+    .modes button.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .score {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin: 1.1rem 0;
+    }
+    .score-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.65rem 0.8rem;
+      background: var(--bg);
+    }
+    .score-box.turn {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .score-box.locked {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+    }
+    .score-label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .score-val { font-size: 1.4rem; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      margin-top: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: var(--border);
+      color: var(--ink);
+    }
+    .turn .badge { background: var(--accent); color: #fff; }
+    .locked .badge { background: var(--ok); color: #fff; }
 
+    .banner {
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin: 0.8rem 0 1.1rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .banner.p2-turn {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .banner-title { font-weight: 700; font-size: 1.05rem; }
+    .banner-sub { font-size: 0.9rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .choices button {
+      width: 124px;
+      padding: 0.85rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 600;
+    }
+    .choices button:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .choices svg { width: 34px; height: 34px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .reveal {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.25rem;
+      margin-top: 1.2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      min-height: 76px;
+    }
+    .pick-card { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; font-size: 0.9rem; }
+    .pick-card svg { width: 32px; height: 32px; stroke: var(--ink); fill: none; stroke-width: 2; }
+    .vs { font-weight: 800; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Rock, Paper, Scissors</h1>
+
+    <div class="modes">
+      <button id="modeBot" class="active" onclick="setMode('bot')">vs Bot</button>
+      <button id="mode2p" onclick="setMode('2p')">2P Pass &amp; Play</button>
+    </div>
+
+    <div class="score">
+      <div id="box1" class="score-box turn">
+        <div class="score-label">Player 1</div>
+        <div class="score-val" id="s1">0</div>
+        <div class="badge" id="badge1">Your turn</div>
+      </div>
+      <div id="box2" class="score-box">
+        <div class="score-label" id="p2Label">Bot</div>
+        <div class="score-val" id="s2">0</div>
+        <div class="badge" id="badge2">Ready</div>
+      </div>
+    </div>
+
+    <div id="banner" class="banner">
+      <div class="banner-title" id="statusTitle">Player 1: choose your move</div>
+      <div class="banner-sub" id="statusSub">Select Rock, Paper, or Scissors below.</div>
+    </div>
+
+    <div class="choices">
+      <button onclick="pick('rock')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 14l-2-2a2.2 2.2 0 0 1 3-3l1 1V7a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v5a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2z"/>
+        </svg>
+        Rock
+      </button>
+      <button onclick="pick('paper')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+          <path d="M14 3v5h5"/>
+        </svg>
+        Paper
+      </button>
+      <button onclick="pick('scissors')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="6" cy="18" r="2.5"/>
+          <circle cx="18" cy="18" r="2.5"/>
+          <path d="M8 16L18 5"/>
+          <path d="M16 16L6 5"/>
+        </svg>
+        Scissors
+      </button>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <span class="banner-sub">No round played yet.</span>
+    </div>
+  </div>
+
+  <script>
+    const ICONS = {
+      rock: '<path d="M7 14l-2-2a2.2 2.2 0 0 1 3-3l1 1V7a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v5a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2z"/>',
+      paper: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+      scissors: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 16L18 5"/><path d="M16 16L6 5"/>',
+      hidden: '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M12 8v4"/><circle cx="12" cy="16" r="1"/>'
+    };
+    const MOVES = ['rock', 'paper', 'scissors'];
+
+    let mode = 'bot';
+    let p1Move = null;
+    let s1 = 0;
+    let s2 = 0;
+
+    function svgIcon(name) {
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+    }
+
+    function setMode(next) {
+      mode = next;
+      p1Move = null;
+      s1 = 0;
+      s2 = 0;
+      document.getElementById('modeBot').classList.toggle('active', mode === 'bot');
+      document.getElementById('mode2p').classList.toggle('active', mode === '2p');
+      document.getElementById('p2Label').textContent = mode === 'bot' ? 'Bot' : 'Player 2';
+      document.getElementById('reveal').innerHTML = '<span class="banner-sub">No round played yet.</span>';
+      syncTurnUI('p1', 'Player 1: choose your move', 'Select Rock, Paper, or Scissors below.');
+      updateScore();
+    }
+
+    function syncTurnUI(activeTurn, title, sub) {
+      const box1 = document.getElementById('box1');
+      const box2 = document.getElementById('box2');
+      const badge1 = document.getElementById('badge1');
+      const badge2 = document.getElementById('badge2');
+      const banner = document.getElementById('banner');
+
+      box1.className = 'score-box';
+      box2.className = 'score-box';
+      banner.className = 'banner';
+
+      if (mode === '2p' && activeTurn === 'p2') {
+        box1.classList.add('locked');
+        badge1.textContent = 'Choice locked';
+        box2.classList.add('turn');
+        badge2.textContent = 'Your turn';
+        banner.classList.add('p2-turn');
+      } else {
+        box1.classList.add('turn');
+        badge1.textContent = 'Your turn';
+        badge2.textContent = mode === 'bot' ? 'Auto' : 'Waiting';
+      }
+
+      document.getElementById('statusTitle').textContent = title;
+      document.getElementById('statusSub').textContent = sub;
+    }
+
+    function outcome(a, b) {
+      if (a === b) return 0;
+      return (a === 'rock' && b === 'scissors') ||
+             (a === 'paper' && b === 'rock') ||
+             (a === 'scissors' && b === 'paper') ? 1 : -1;
+    }
+
+    function pick(move) {
+      if (mode === 'bot') {
+        const bot = MOVES[Math.floor(Math.random() * 3)];
+        resolve(move, bot, 'Bot');
+        return;
+      }
+
+      if (!p1Move) {
+        p1Move = move;
+        syncTurnUI(
+          'p2',
+          'Player 1 already chose — Player 2, your turn!',
+          'Pass the device to Player 2. Player 1\'s move stays hidden until both pick.'
+        );
+        document.getElementById('reveal').innerHTML = `
+          <div class="pick-card">${svgIcon('hidden')}<span>Player 1: Locked</span></div>
+          <span class="vs">VS</span>
+          <div class="pick-card">${svgIcon('hidden')}<span>Player 2: Picking...</span></div>
+        `;
+      } else {
+        const first = p1Move;
+        p1Move = null;
+        resolve(first, move, 'Player 2');
+      }
+    }
+
+    function resolve(a, b, p2Name) {
+      const res = outcome(a, b);
+      let title = `Tie — both picked ${a}`;
+      if (res === 1) { s1++; title = `Player 1 wins (${a} beats ${b})`; }
+      if (res === -1) { s2++; title = `${p2Name} wins (${b} beats ${a})`; }
+
+      updateScore();
+      syncTurnUI('p1', title, 'Next round: Player 1, choose your move.');
+      document.getElementById('reveal').innerHTML = `
+        <div class="pick-card">${svgIcon(a)}<span>P1: ${a}</span></div>
+        <span class="vs">VS</span>
+        <div class="pick-card">${svgIcon(b)}<span>${p2Name}: ${b}</span></div>
+      `;
+    }
+
+    function updateScore() {
+      document.getElementById('s1').textContent = s1;
+      document.getElementById('s2').textContent = s2;
+    }
+  </script>
+</body>
+</html>
